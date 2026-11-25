@@ -77,6 +77,12 @@ export const es = {
     allCategories: 'Todos',
     sharedWith: 'Compartida con',
     autoCategory: '(Automática)',
+    whatsappShare: 'WhatsApp',
+    shareListLink: 'Compartir enlace de la lista',
+    shareListItems: 'Enviar productos de la lista',
+    shareLinkIntro: 'Abre mi lista de la compra: {name}',
+    emptyShareList: 'La lista está vacía.',
+    whatsappError: 'No se pudo abrir WhatsApp para compartir.',
   },
   categories: {
     'Fruit & Veg': 'Fruta y Verdura',

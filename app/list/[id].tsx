@@ -8,6 +8,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
+  Linking,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -43,6 +44,7 @@ export default function ListDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [filterCategory, setFilterCategory] = useState<Category | 'All'>('All');
   const [shareModalVisible, setShareModalVisible] = useState(false);
+  const [whatsappShareModalVisible, setWhatsappShareModalVisible] = useState(false);
 
   // Add Item Modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -205,6 +207,35 @@ export default function ListDetailScreen() {
     }
   };
 
+  const handleWhatsAppShare = async (includeItems: boolean) => {
+    if (!currentList || !id) return;
+
+    const message = includeItems
+      ? [
+          `🛒 ${currentList.name}`,
+          '',
+          items.length > 0
+            ? items
+                .map(
+                  (item) =>
+                    `${item.isChecked ? '✅' : '▫️'} ${item.name}${
+                      item.quantity > 1 ? ` × ${item.quantity}` : ''
+                    }`
+                )
+                .join('\n')
+            : t('listDetail.emptyShareList'),
+        ].join('\n')
+      : `${t('listDetail.shareLinkIntro', { name: currentList.name })}\n${getListUrl(id)}`;
+
+    try {
+      await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
+      setWhatsappShareModalVisible(false);
+    } catch (error) {
+      console.error('Failed to open WhatsApp share', error);
+      Alert.alert(t('common.error'), t('listDetail.whatsappError'));
+    }
+  };
+
   const filteredItems = items.filter((item) => {
     if (filterCategory === 'All') return true;
     return item.category === filterCategory;
@@ -253,15 +284,27 @@ export default function ListDetailScreen() {
                 {t('listDetail.sharedWith')} ({allCollaborators.length})
               </Text>
             </View>
-            <Pressable
-              onPress={() => setShareModalVisible(true)}
-              className="flex-row items-center px-2.5 py-1 rounded-lg bg-indigo-600/20 border border-indigo-500/30 hover:bg-indigo-600/30 active:bg-indigo-600/40"
-            >
-              <Ionicons name="person-add-outline" size={13} color="#818CF8" />
-              <Text className="text-xs font-semibold text-indigo-400 ml-1">
-                {t('listDetail.share')}
-              </Text>
-            </Pressable>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                onPress={() => setShareModalVisible(true)}
+                className="flex-row items-center px-2.5 py-1 rounded-lg bg-indigo-600/20 border border-indigo-500/30 hover:bg-indigo-600/30 active:bg-indigo-600/40"
+              >
+                <Ionicons name="person-add-outline" size={13} color="#818CF8" />
+                <Text className="text-xs font-semibold text-indigo-400 ml-1">
+                  {t('listDetail.share')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setWhatsappShareModalVisible(true)}
+                accessibilityRole="button"
+                className="flex-row items-center px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 active:bg-emerald-500/20"
+              >
+                <Ionicons name="logo-whatsapp" size={14} color="#34D399" />
+                <Text className="text-xs font-semibold text-emerald-300 ml-1">
+                  {t('listDetail.whatsappShare')}
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
@@ -598,6 +641,54 @@ export default function ListDetailScreen() {
         </View>
       </Modal>
 
+      {/* WhatsApp Share Options */}
+      <Modal
+        visible={whatsappShareModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setWhatsappShareModalVisible(false)}
+      >
+        <View className="flex-1 bg-black/80 items-center justify-center p-4">
+          <View className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-md shadow-2xl shadow-black/50">
+            <View className="flex-row items-center justify-between mb-5">
+              <View className="flex-row items-center">
+                <Ionicons name="logo-whatsapp" size={22} color="#34D399" />
+                <Text className="text-white text-lg font-bold ml-2">
+                  {t('listDetail.whatsappShare')}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setWhatsappShareModalVisible(false)}
+                className="p-1 rounded-lg"
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+              >
+                <Ionicons name="close" size={22} color="#94A3B8" />
+              </Pressable>
+            </View>
+
+            <Pressable
+              onPress={() => handleWhatsAppShare(false)}
+              className="flex-row items-center p-4 mb-3 rounded-2xl bg-slate-950/70 border border-slate-800"
+            >
+              <Ionicons name="link-outline" size={20} color="#818CF8" />
+              <Text className="text-slate-100 font-semibold ml-3">
+                {t('listDetail.shareListLink')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => handleWhatsAppShare(true)}
+              className="flex-row items-center p-4 rounded-2xl bg-slate-950/70 border border-slate-800"
+            >
+              <Ionicons name="list-outline" size={20} color="#34D399" />
+              <Text className="text-slate-100 font-semibold ml-3">
+                {t('listDetail.shareListItems')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       {/* Share List Modal */}
       <ShareListModal
         visible={shareModalVisible}
@@ -609,4 +700,10 @@ export default function ListDetailScreen() {
       />
     </SafeAreaView>
   );
+}
+
+function getListUrl(listId: string): string {
+  const baseUrl =
+    process.env.EXPO_PUBLIC_FIREBASE_HOSTING_URL || 'https://jbelborja.github.io/shopping-list';
+  return `${baseUrl.replace(/\/+$/, '')}/list/${encodeURIComponent(listId)}`;
 }

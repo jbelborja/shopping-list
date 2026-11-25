@@ -79,6 +79,12 @@ export const en: Translations = {
     allCategories: 'All',
     sharedWith: 'Shared with',
     autoCategory: '(Auto)',
+    whatsappShare: 'WhatsApp',
+    shareListLink: 'Share list link',
+    shareListItems: 'Send list items',
+    shareLinkIntro: 'Open my shopping list: {name}',
+    emptyShareList: 'The list is empty.',
+    whatsappError: 'Could not open WhatsApp to share.',
   },
   categories: {
     'Fruit & Veg': 'Fruit & Veg',
