@@ -1,0 +1,110 @@
+name: Build Mobile App
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Plataforma a compilar"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  bump-version:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      version: ${{ steps.bump.outputs.version }}
+      version_code: ${{ steps.bump.outputs.version_code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump version and versionCode
+        id: bump
+        run: |
+          node -e '
+            const fs = require("fs");
+
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const parts = pkg.version.split(".").map(Number);
+            parts[2] = (parts[2] || 0) + 1;
+            const nextVersion = parts.join(".");
+            pkg.version = nextVersion;
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+
+            let appCfg = fs.readFileSync("app.config.ts", "utf8");
+            const codeMatch = appCfg.match(/versionCode:\s*(\d+)/);
+            const nextCode = codeMatch ? Number(codeMatch[1]) + 1 : 1;
+            appCfg = appCfg
+              .replace(/version:\s*[\x27"][^\x27"]+[\x27"]/, `version: "${nextVersion}"`)
+              .replace(/versionCode:\s*\d+/, `versionCode: ${nextCode}`);
+            fs.writeFileSync("app.config.ts", appCfg);
+
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${nextVersion}\nversion_code=${nextCode}\n`);
+          '
+
+      - name: Commit version bump
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json app.config.ts
+          git commit -m "chore: bump version to ${{ steps.bump.outputs.version }} (${{ steps.bump.outputs.version_code }}) [skip ci]"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: bump-version
+    uses: jbelborja/shared-workflows/.github/workflows/build-mobile.yml@main
+    with:
+      platform: ${{ inputs.platform }}
+      ref: ${{ needs.bump-version.outputs.sha }}
+      app-name: shopping-list
+      signing-keystore-path: credentials/debug.keystore
+      android-package: com.jbelborja.shoppinglist
+      android-architectures: arm64-v8a
+      android-use-legacy-packaging: true
+      android-minify: true
+      android-shrink-resources: true
+      fix-kotlin: true
+      kotlin-version: "1.9.25"
+      ios-bundle-id: com.jbelborja.shoppinglist
+      ios-deployment-target: "15.1"
+      ios-firebase-native-pods: false
+      ios-swift-version: "5.0"
+      release-tag: latest-build
+      release-title: "Latest Shopping List App"
+      release-notes: "Automated native build of Shopping List app"
+    secrets: inherit
+
+  publish-version-manifest:
+    needs: [bump-version, build]
+    if: ${{ inputs.platform == 'android' || inputs.platform == 'all' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Upload version.json to latest-build release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.bump-version.outputs.version }}
+          VERSION_CODE: ${{ needs.bump-version.outputs.version_code }}
+          REPO: ${{ github.repository }}
+        run: |
+          cat << EOF > version.json
+          {
+            "version": "${VERSION}",
+            "versionCode": ${VERSION_CODE},
+            "apkUrl": "https://github.com/${REPO}/releases/download/latest-build/shopping-list.apk"
+          }
+          EOF
+          gh release upload latest-build version.json --clobber
