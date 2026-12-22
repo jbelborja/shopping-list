@@ -107,4 +107,4 @@ jobs:
             "apkUrl": "https://github.com/${REPO}/releases/download/latest-build/shopping-list.apk"
           }
           EOF
-          gh release upload latest-build version.json --clobber
+          gh release upload latest-build version.json -R "${REPO}" --clobber
