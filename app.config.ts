@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Shopping List',
   slug: 'shopping-list',
-  version: "1.0.3",
+  version: "1.0.4",
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'shoppinglist',
@@ -26,7 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: '#020617',
     },
     package: 'com.jbelborja.shoppinglist',
-    versionCode: 4,
+    versionCode: 5,
     googleServicesFile: './google-services.json',
   },
   web: {
