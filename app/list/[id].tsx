@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
+  Share,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -210,6 +212,8 @@ export default function ListDetailScreen() {
   const handleWhatsAppShare = async (includeItems: boolean) => {
     if (!currentList || !id) return;
 
+    setWhatsappShareModalVisible(false);
+
     const message = includeItems
       ? [
           `🛒 ${currentList.name}`,
@@ -227,9 +231,20 @@ export default function ListDetailScreen() {
         ].join('\n')
       : `${t('listDetail.shareLinkIntro', { name: currentList.name })}\n${getListUrl(id)}`;
 
+    const encodedMessage = encodeURIComponent(message);
+
     try {
-      await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
-      setWhatsappShareModalVisible(false);
+      if (Platform.OS === 'web') {
+        await Linking.openURL(`https://wa.me/?text=${encodedMessage}`);
+        return;
+      }
+
+      try {
+        await Linking.openURL(`whatsapp://send?text=${encodedMessage}`);
+      } catch {
+        // Fallback to native share sheet if WhatsApp app isn't directly reachable
+        await Share.share({ message });
+      }
     } catch (error) {
       console.error('Failed to open WhatsApp share', error);
       Alert.alert(t('common.error'), t('listDetail.whatsappError'));
@@ -646,10 +661,17 @@ export default function ListDetailScreen() {
         visible={whatsappShareModalVisible}
         transparent
         animationType="fade"
+        statusBarTranslucent
         onRequestClose={() => setWhatsappShareModalVisible(false)}
       >
-        <View className="flex-1 bg-black/80 items-center justify-center p-4">
-          <View className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-md shadow-2xl shadow-black/50">
+        <Pressable
+          onPress={() => setWhatsappShareModalVisible(false)}
+          className="flex-1 bg-black/80 items-center justify-center p-4"
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-800 rounded-3xl p-6 w-full max-w-md shadow-2xl shadow-black/50"
+          >
             <View className="flex-row items-center justify-between mb-5">
               <View className="flex-row items-center">
                 <Ionicons name="logo-whatsapp" size={22} color="#34D399" />
@@ -669,7 +691,7 @@ export default function ListDetailScreen() {
 
             <Pressable
               onPress={() => handleWhatsAppShare(false)}
-              className="flex-row items-center p-4 mb-3 rounded-2xl bg-slate-950/70 border border-slate-800"
+              className="flex-row items-center p-4 mb-3 rounded-2xl bg-slate-950/70 border border-slate-800 active:bg-slate-900"
             >
               <Ionicons name="link-outline" size={20} color="#818CF8" />
               <Text className="text-slate-100 font-semibold ml-3">
@@ -678,15 +700,15 @@ export default function ListDetailScreen() {
             </Pressable>
             <Pressable
               onPress={() => handleWhatsAppShare(true)}
-              className="flex-row items-center p-4 rounded-2xl bg-slate-950/70 border border-slate-800"
+              className="flex-row items-center p-4 rounded-2xl bg-slate-950/70 border border-slate-800 active:bg-slate-900"
             >
               <Ionicons name="list-outline" size={20} color="#34D399" />
               <Text className="text-slate-100 font-semibold ml-3">
                 {t('listDetail.shareListItems')}
               </Text>
             </Pressable>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
 
       {/* Share List Modal */}
