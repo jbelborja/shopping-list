@@ -120,4 +120,15 @@ export const en: Translations = {
     removeError: 'Failed to remove member.',
     shareError: 'Failed to share list.',
   },
+  update: {
+    title: 'Update available',
+    message: 'Version {version} is available. Would you like to download and install it?',
+    downloading: 'Downloading update... {percent}%',
+    installing: 'Opening installer...',
+    downloadError: 'Could not install the update automatically. You can open the download link in your browser instead.',
+    later: 'Later',
+    updateNow: 'Update now',
+    openInBrowser: 'Open in browser',
+    retry: 'Retry',
+  },
 };

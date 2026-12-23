@@ -118,6 +118,17 @@ export const es = {
     removeError: 'Error al eliminar miembro.',
     shareError: 'Error al compartir la lista.',
   },
+  update: {
+    title: 'Actualización disponible',
+    message: 'La versión {version} está disponible. ¿Quieres descargarla e instalarla?',
+    downloading: 'Descargando actualización... {percent}%',
+    installing: 'Abriendo instalador...',
+    downloadError: 'No se pudo instalar la actualización automáticamente. Puedes abrir el enlace de descarga en tu navegador.',
+    later: 'Más tarde',
+    updateNow: 'Actualizar ahora',
+    openInBrowser: 'Abrir en el navegador',
+    retry: 'Reintentar',
+  },
 };
 
 export type Translations = typeof es;

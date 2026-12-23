@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuth } from '@/hooks/useAuth';
 import { LanguageProvider } from '@/lib/i18n';
+import { AndroidUpdateModal } from '@/components/AndroidUpdateModal';
 import {
   registerForPushNotificationsAsync,
   setupNotificationResponseListener,
@@ -104,6 +105,7 @@ export default function RootLayout() {
       <LanguageProvider>
         <StatusBar style="light" backgroundColor="#0F172A" />
         <RootNavigation />
+        <AndroidUpdateModal />
       </LanguageProvider>
     </SafeAreaProvider>
   );

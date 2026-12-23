@@ -27,6 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     package: 'com.jbelborja.shoppinglist',
     versionCode: 5,
+    permissions: ['android.permission.REQUEST_INSTALL_PACKAGES'],
     googleServicesFile: './google-services.json',
   },
   web: {
